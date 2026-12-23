@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Minik Kaşifler: Sağlıklı Yaşam Adası</title>
+  <style>
+    :root { --accent: #7c5dfa; --border: #4c35a8; --panel: rgba(18, 22, 42, 0.58); }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { min-height: 100vh; background-size: cover; background-position: center; background-color: #161b33; color: #f8fafc; overflow-x: hidden; }
+    .overlay { min-height: 100vh; width: 100%; background: radial-gradient(circle at 50% 45%, rgba(10,14,30,0.04), rgba(10,14,30,0.54)); display: flex; flex-direction: column; justify-content: space-between; padding: 16px 20px 24px; }
+    .hud { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .hud-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .chip { background: rgba(15, 23, 42, 0.74); border: 2px solid rgba(255,255,255,0.3); border-radius: 999px; padding: 6px 13px; font-weight: 700; font-size: 0.88rem; backdrop-filter: blur(6px); }
+    .btn { background: var(--accent); color: #fff; border: 2px solid rgba(255,255,255,0.35); border-radius: 14px; padding: 9px 15px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 0 var(--border); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn.ghost { background: rgba(15, 23, 42, 0.72); box-shadow: 0 4px 0 rgba(0,0,0,0.45); }
+
+    .hero { margin: auto; text-align: center; max-width: 740px; padding: 10px; }
+    .hero-title { font-size: clamp(2.1rem, 5.6vw, 3.8rem); font-weight: 900; line-height: 1.05; color: #fff; -webkit-text-stroke: 2px #3b2687; text-shadow: 0 8px 0 #2d1b69, 0 18px 30px rgba(0,0,0,0.55); }
+    .ribbon { display: inline-block; margin: 14px auto 18px; padding: 10px 24px; background: linear-gradient(180deg, #fde68a, #f59e0b); color: #1e1b4b; font-weight: 800; font-size: 1.08rem; border-radius: 14px; border: 3px solid #fff; box-shadow: 0 7px 0 #b45309; }
+    .form-box { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 14px; }
+    .inp { padding: 11px 14px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.45); background: rgba(15,23,42,0.82); color: #fff; font-weight: 700; min-width: 210px; }
+    .hero-note { font-size: 0.9rem; color: #fde68a; font-weight: 700; margin-bottom: 14px; text-shadow: 0 2px 8px rgba(0,0,0,0.65); }
+    .hero-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; align-items: center; }
+    .start-btn { display: inline-flex; align-items: center; gap: 10px; background: linear-gradient(180deg, #8b5cf6, #5b21b6); color: #fff; border: 4px solid #fff; border-radius: 999px; padding: 14px 42px; font-size: 1.35rem; font-weight: 900; cursor: pointer; box-shadow: 0 8px 0 #3b0764, 0 18px 32px rgba(0,0,0,0.45); }
+    .continue-btn { display: inline-flex; align-items: center; gap: 8px; background: linear-gradient(180deg, #10b981, #047857); color: #fff; border: 3px solid #fff; border-radius: 999px; padding: 12px 28px; font-size: 1.08rem; font-weight: 800; cursor: pointer; box-shadow: 0 6px 0 #064e3b; }
+
+    .stage-wrap { width: 100%; max-width: 940px; margin: 10px auto; background: var(--panel); backdrop-filter: blur(7px); border: 2px solid rgba(255,255,255,0.28); border-radius: 24px; padding: 18px; box-shadow: 0 16px 36px rgba(0,0,0,0.35); }
+    h1 { font-size: 1.55rem; margin-bottom: 3px; }
+    .sub { color: #e2e8f0; margin-bottom: 12px; font-size: 0.96rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; margin: 10px 0; }
+    .card-item { position: relative; background: rgba(15, 23, 42, 0.58); border: 2px solid rgba(255,255,255,0.24); border-radius: 16px; padding: 10px; text-align: center; cursor: pointer; transition: transform 0.14s ease, border-color 0.14s ease; }
+    .card-item:hover:not(.locked) { transform: translateY(-2px); border-color: var(--accent); }
+    .card-item.locked { cursor: not-allowed; opacity: 0.58; filter: grayscale(0.55); }
+    .card-item.current-step { border-color: #fde68a; box-shadow: 0 0 0 2px rgba(253,230,138,0.45); }
+    .card-item.picked-ok { opacity: 1; border-color: #4ade80; box-shadow: inset 0 0 0 2px rgba(74,222,128,0.45); }
+    .card-item.picked-no { opacity: 1; border-color: #f87171; box-shadow: inset 0 0 0 2px rgba(248,113,113,0.45); }
+    .step-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 0.78rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; margin-bottom: 6px; background: rgba(15,23,42,0.85); border: 1px solid rgba(255,255,255,0.28); }
+    .thumb { width: 100%; height: 92px; object-fit: cover; border-radius: 11px; border: 2px solid rgba(255,255,255,0.28); margin-bottom: 8px; display: block; background: rgba(15,23,42,0.7); }
+    .badge-row { display: flex; align-items: center; gap: 10px; text-align: left; }
+    .badge-img { width: 54px; height: 54px; object-fit: cover; border-radius: 12px; border: 2px solid #fff; flex-shrink: 0; background: rgba(15,23,42,0.7); }
+    .hint-box { margin-top: 8px; padding: 9px 12px; border-radius: 11px; background: rgba(251, 191, 36, 0.18); border: 1.5px solid #fbbf24; color: #fef3c7; font-size: 0.9rem; font-weight: 600; }
+    .fb { margin-top: 10px; padding: 10px 13px; border-radius: 12px; font-weight: 700; }
+    .ok { background: rgba(34,197,94,0.25); border: 2px solid #4ade80; color: #dcfce7; }
+    .no { background: rgba(239,68,68,0.25); border: 2px solid #f87171; color: #fee2e2; }
+
+    .report-card { background: rgba(15, 23, 42, 0.82); border: 2px solid rgba(255,255,255,0.32); border-radius: 18px; padding: 16px; margin-top: 12px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 12px 0; }
+    .kpi { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); border-radius: 14px; padding: 10px; text-align: center; }
+    .kpi strong { display: block; font-size: 1.35rem; color: #fde68a; }
+    .badge-medals { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 8px; }
+    .medal-card { display: flex; align-items: center; gap: 10px; background: rgba(34,197,94,0.14); border: 1.5px solid rgba(74,222,128,0.65); border-radius: 14px; padding: 10px; }
+    .medal-symbol { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-size: 1.35rem; border: 2px solid #fff; flex-shrink: 0; }
+    .gap-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .gap-card { background: rgba(251,191,36,0.14); border: 1.5px solid rgba(251,191,36,0.7); border-radius: 14px; padding: 10px 12px; }
+    .gap-card b { display: block; color: #fde68a; font-size: 0.95rem; }
+    .gap-card span { color: #fef3c7; font-size: 0.88rem; }
+
+    .arena { position: relative; height: 320px; border-radius: 18px; overflow: hidden; border: 3px solid rgba(255,255,255,0.42); background: linear-gradient(180deg, rgba(14,165,233,0.22), rgba(34,197,94,0.28)); margin: 10px 0; touch-action: none; cursor: ew-resize; }
+    .drop-card { position: absolute; top: -64px; width: 74px; pointer-events: none; background: rgba(15,23,42,0.86); border: 2px solid #fff; border-radius: 12px; padding: 4px; text-align: center; }
+    .drop-card img { width: 100%; height: 42px; object-fit: cover; border-radius: 8px; display: block; }
+    .drop-card span { font-size: 0.72rem; font-weight: 800; color: #fff; }
+    .basket { position: absolute; bottom: 10px; width: 118px; height: 54px; left: calc(50% - 59px); border-radius: 12px 12px 24px 24px; background: linear-gradient(180deg, #d97706, #78350f); border: 3px solid #fef3c7; overflow: hidden; display: flex; align-items: center; justify-content: center; font-weight: 900; color: #fff; }
+    .basket img { width: 100%; height: 100%; object-fit: cover; }
+
+    .scrub-stage { position: relative; height: 260px; border-radius: 18px; overflow: hidden; border: 3px solid rgba(255,255,255,0.42); background: radial-gradient(circle, rgba(125,211,252,0.32), rgba(15,23,42,0.78)); margin: 10px 0; touch-action: none; user-select: none; }
+    .hand-bg { position: absolute; inset: 16px; border-radius: 16px; background-size: cover; background-position: center; opacity: 0.55; border: 2px solid rgba(255,255,255,0.3); }
+    .foam-layer { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 35% 45%, rgba(255,255,255,0.55), transparent 35%), radial-gradient(circle at 65% 55%, rgba(255,255,255,0.5), transparent 38%); opacity: 0; transition: opacity 0.2s; }
+    .soap-bar { position: absolute; left: 40%; top: 42%; width: 92px; height: 56px; border-radius: 18px; background: linear-gradient(145deg, #bae6fd, #38bdf8); border: 3px solid #fff; box-shadow: 0 8px 20px rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; font-weight: 900; color: #0f172a; cursor: grab; overflow: hidden; }
+    .soap-bar img { width: 100%; height: 100%; object-fit: cover; }
+
+    .bar { height: 14px; background: rgba(255,255,255,0.18); border-radius: 999px; overflow: hidden; margin: 8px 0; }
+    .bar > div { height: 100%; background: var(--accent); width: 0%; transition: width 0.2s; }
+    .row { display: flex; gap: 10px; justify-content: space-between; margin-top: 14px; flex-wrap: wrap; }
+    textarea { width: 100%; min-height: 82px; border-radius: 12px; padding: 10px; margin-top: 10px; background: rgba(15,23,42,0.82); color: #fff; border: 2px solid rgba(255,255,255,0.28); }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 50; }
+    .modal { width: 100%; max-width: 880px; max-height: 90vh; overflow: auto; background: linear-gradient(180deg, #131c31 0%, #0b1120 100%); border: 1.5px solid rgba(167, 139, 250, 0.55); border-radius: 22px; padding: 22px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65); }
+    .tp-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+    .tp-brand { display: flex; align-items: center; gap: 12px; }
+    .tp-icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 1.25rem; background: rgba(124, 93, 250, 0.22); border: 1px solid rgba(167, 139, 250, 0.5); }
+    .tp-sub { font-size: 0.84rem; color: #94a3b8; margin-top: 2px; }
+    .tp-auth { margin-top: 18px; padding: 22px; border-radius: 18px; background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(255, 255, 255, 0.12); text-align: center; }
+    .tp-auth-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+    .tp-err { margin-top: 10px; color: #fca5a5; font-weight: 700; font-size: 0.88rem; }
+    .tp-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+    .tp-tab { padding: 8px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.16); background: rgba(15,23,42,0.72); color: #cbd5e1; font-weight: 800; font-size: 0.86rem; cursor: pointer; }
+    .tp-tab.active { background: var(--accent); color: #fff; border-color: rgba(255,255,255,0.4); }
+    .tp-section-title { margin: 16px 0 8px; font-size: 0.82rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: #cbd5e1; }
+    .tp-toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+    .tp-modules { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 6px; }
+    .tp-module-card { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 13px 14px; border-radius: 15px; background: rgba(15, 23, 42, 0.78); border: 1.5px solid rgba(255, 255, 255, 0.14); color: #f8fafc; cursor: pointer; transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease; }
+    .tp-module-card:hover { transform: translateY(-2px); border-color: #a78bfa; background: rgba(30, 41, 59, 0.92); }
+    .tp-module-card.is-current { border-color: #fde68a; background: rgba(253, 230, 138, 0.14); }
+    .tp-module-card.is-done { border-color: rgba(74, 222, 128, 0.6); }
+    .tp-module-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.76rem; font-weight: 800; color: #cbd5e1; }
+    .tp-module-title { font-size: 0.98rem; font-weight: 800; color: #fff; }
+    .tp-module-meta { font-size: 0.8rem; color: #94a3b8; }
+    .tp-table-wrap { overflow-x: auto; margin-top: 8px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.14); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; background: rgba(15,23,42,0.75); }
+    th, td { border-bottom: 1px solid rgba(255,255,255,0.1); padding: 9px 10px; text-align: left; white-space: nowrap; }
+    th { background: rgba(255,255,255,0.06); color: #fde68a; font-weight: 800; }
+    .doc-pill { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 800; background: rgba(34,197,94,0.18); border: 1px solid rgba(74,222,128,0.6); color: #dcfce7; }
+    .doc-pill.pending { background: rgba(251,191,36,0.18); border-color: rgba(251,191,36,0.65); color: #fef3c7; }
+    .receipt-box { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(15,23,42,0.85); border: 1px dashed rgba(167,139,250,0.65); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; color: #e2e8f0; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <div class="overlay" id="app"></div>
+  <div id="modalRoot"></div>
+
+  <script src="content.js"></script>
+  <script>
+    const Sound = (() => {
+      let ctx = null, muted = false;
+      function ensure() {
+        if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (ctx.state === 'suspended') ctx.resume();
+      }
+      function tone(freq, dur, type, delay, gainVal) {
+        if (muted) return;
+        ensure();
+        const t = ctx.currentTime + delay;
+        const osc = ctx.createOscillator(); const g = ctx.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(gainVal, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(g); g.connect(ctx.destination); osc.start(t); osc.stop(t + dur + 0.03);
+      }
+      return {
+        toggle() { muted = !muted; return !muted; },
+        isOn() { return !muted; },
+        correct() { tone(523.25, 0.12, 'triangle', 0, 0.14); tone(659.25, 0.14, 'triangle', 0.09, 0.14); tone(783.99, 0.22, 'triangle', 0.18, 0.14); },
+        wrong() { tone(220, 0.16, 'sawtooth', 0, 0.09); tone(160, 0.20, 'sawtooth', 0.10, 0.09); }
+      };
+    })();
+
+    const SPOT_MAX_PICKS = 3;
+    const STAGE_LABELS = {
+      spot: 'Etkinlik: Ada Gözlemi (3 Seçim)',
+      match: 'Etkinlik: Rozet Haritası',
+      tf: 'Etkinlik: Bilgi Tartısı (D/Y)',
+      cards: 'Etkinlik: Bölge Rehberi',
+      hint: 'Etkinlik: İpucu Avcısı',
+      zones: 'Etkinlik: 5 Bölge & Rozet Görevi',
+      cause: 'Etkinlik: Sebep - Sonuç',
+      quiz: 'Etkinlik: Ada Değerlendirmesi',
+      plan: 'Etkinlik: Karne & Yarınki Plan'
+    };
+
+    const state = JSON.parse(localStorage.getItem('mk_state_v16') || 'null') || {
+      started: false, studentName: '', studentClass: '',
+      stage: 0, maxUnlocked: 0, teacherOverride: false,
+      sessionSubmitted: false,
+      submittedStudents: {},
+      timerEnabled: true, elapsedSec: 0,
+      score: 0, correctCount: 0, wrongCount: 0,
+      badges: [], plan: [], hintIdx: 0,
+      spotPicked: [], spotHints: {},
+      inspected: { match: false, cards: false },
+      locked: { tf: {}, cause: {}, quiz: {}, hint: {} },
+      completedStages: {},
+      zoneErrors: {},
+      formReceipts: [],
+      sheetRows: []
+    };
+    let rafId = null, spawnTimer = null, clockTimer = null;
+    let teacherUnlocked = false, teacherTab = 'students';
+
+    function studentKey(name, cls) {
+      return `${(name || '').trim().toLocaleLowerCase('tr-TR')}|${(cls || '').trim().toLocaleLowerCase('tr-TR')}`;
+    }
+
+    function save() { localStorage.setItem('mk_state_v16', JSON.stringify(state)); }
+    function clearLoops() { cancelAnimationFrame(rafId); clearInterval(spawnTimer); }
+    function addScore(n) {
+      if (state.sessionSubmitted && !state.teacherOverride) return;
+      state.score = Math.max(0, state.score + n);
+      save();
+    }
+    function markStageComplete(idx) {
+      state.completedStages[idx] = true;
+      if (idx + 1 > state.maxUnlocked) state.maxUnlocked = idx + 1;
+      save();
+    }
+    function safeImg(src, cls) {
+      const fb = typeof SVG_WATER_ICON !== 'undefined' ? SVG_WATER_ICON : '';
+      return `<img class="${cls}" src="${src}" onerror="this.onerror=null;this.src='${fb}';">`;
+    }
+
+    function goHome() {
+      clearLoops();
+      state.started = false;
+      save();
+      render();
+    }
+
+    function startClock() {
+      clearInterval(clockTimer);
+      clockTimer = setInterval(() => {
+        if (state.started && state.timerEnabled && (!state.sessionSubmitted || state.teacherOverride)) {
+          state.elapsedSec++;
+          const el = document.getElementById('hudTime');
+          if (el) el.textContent = `Süre: ${fmtTime(state.elapsedSec)}`;
+        }
+      }, 1000);
+    }
+    function fmtTime(s) {
+      const m = String(Math.floor(s / 60)).padStart(2, '0');
+      const r = String(s % 60).padStart(2, '0');
+      return `${m}:${r}`;
+    }
+
+    function applyTheme(bgKey) {
+      const src = SCENE_IMAGES[bgKey] || '';
+      document.body.style.backgroundImage = src ? `url('${src}')` : 'none';
+      const th = STAGE_THEMES[bgKey] || STAGE_THEMES.intro;
+      const r = document.documentElement.style;
+      r.setProperty('--accent', th.accent); r.setProperty('--border', th.border); r.setProperty('--panel', th.panel);
+    }
+
+    function getDetailedGaps() {
+      const gaps = [];
+      const pushGap = (key) => {
+        const g = TOPIC_GAPS[key];
+        if (g && !gaps.some(x => x.title === g.title)) gaps.push(g);
+      };
+      if (state.spotPicked.some(i => !SPOT_ITEMS[i]?.ok) || state.spotPicked.filter(i => SPOT_ITEMS[i]?.ok).length < SPOT_MAX_PICKS) pushGap('spot');
+      if (TF_ITEMS.some((t, i) => state.locked.tf[i] !== undefined && state.locked.tf[i] !== t.answer)) pushGap('tf');
+      if (HINT_SCENARIOS.some((sc, i) => state.locked.hint[i] !== undefined && !sc.options[state.locked.hint[i]]?.ok)) pushGap('hint');
+      if (CAUSE_CARDS.some((c, i) => state.locked.cause[i] !== undefined && state.locked.cause[i] !== c.correct)) pushGap('cause');
+      if (FINAL_QUIZ.some((q, i) => state.locked.quiz[i] !== undefined && state.locked.quiz[i] !== q.ans)) pushGap('quiz');
+      ZONES.forEach(z => {
+        if (!state.badges.includes(z.badge) || (state.zoneErrors[z.id] || 0) > 0) pushGap(z.id);
+      });
+      return gaps;
+    }
+
+    function buildReceiptCode() {
+      const now = new Date();
+      const d = now.toISOString().slice(0, 10).replace(/-/g, '');
+      const rnd = Math.random().toString(36).slice(2, 6).toUpperCase();
+      return `GF-${d}-${rnd}`;
+    }
+
+    function hud() {
+      return `
+        <div class="hud">
+          <div class="hud-group">
+            ${state.started
+              ? `<button class="btn ghost" onclick="goHome()">🏠 Giriş</button>`
+              : ''}
+            <span class="chip">${GAME_INFO.tag}</span>
+            ${state.started
+              ? `<span class="chip">${GAGNE_STAGES[state.stage].id}/9 · ${GAGNE_STAGES[state.stage].title}</span>`
+              : ''}
+            ${state.started && state.studentName ? `<span class="chip">${state.studentName} (${state.studentClass})</span>` : ''}
+          </div>
+          <div class="hud-group">
+            <span class="chip">Puan: ⭐ ${state.score}</span>
+            <span class="chip">D: ${state.correctCount} / Y: ${state.wrongCount}</span>
+            <span class="chip">Rozet: ${state.badges.length}/5</span>
+            <span class="chip" id="hudTime">Süre: ${fmtTime(state.elapsedSec)}</span>
+            <button class="btn ghost" onclick="state.timerEnabled=!state.timerEnabled;save();render();">${state.timerEnabled ? 'Süre Açık' : 'Süre Kapalı'}</button>
+            <button class="btn ghost" onclick="Sound.toggle();render();">${Sound.isOn() ? 'Ses Açık' : 'Ses Kapalı'}</button>
+            <button class="btn ghost" onclick="openTeacherModal()">Öğretmen Paneli</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function startGame() {
+      const name = (document.getElementById('inpName')?.value || '').trim();
+      const cls = (document.getElementById('inpClass')?.value || '').trim();
+      if (!name || !cls) { alert('Lütfen ad soyad ve sınıf gir.'); return; }
+      const key = studentKey(name, cls);
+
+      if (state.submittedStudents && state.submittedStudents[key]) {
+        const rec = state.submittedStudents[key];
+        alert(`Bu öğrenci (${name} - ${cls}) değerlendirmeyi tamamladı ve tek oturum hakkını kullandı.\nGeçiş Belgesi: ${rec.code}\nYeni oturum için Öğretmen Paneli'nden kilit kaldırılmalıdır.`);
+        state.studentName = name;
+        state.studentClass = cls;
+        state.started = true;
+        state.stage = GAGNE_STAGES.length - 1;
+        state.sessionSubmitted = true;
+        save();
+        render();
+        return;
+      }
+
+      const isSameActiveSession = studentKey(state.studentName, state.studentClass) === key && !state.sessionSubmitted;
+      if (!isSameActiveSession) {
+        state.stage = 0; state.maxUnlocked = 0; state.score = 0;
+        state.correctCount = 0; state.wrongCount = 0; state.elapsedSec = 0;
+        state.badges = []; state.plan = []; state.hintIdx = 0;
+        state.spotPicked = []; state.spotHints = {};
+        state.inspected = { match: false, cards: false };
+        state.locked = { tf: {}, cause: {}, quiz: {}, hint: {} };
+        state.completedStages = {}; state.zoneErrors = {};
+        state.sessionSubmitted = false;
+      }
+      state.studentName = name;
+      state.studentClass = cls;
+      state.started = true;
+      save();
+      render();
+    }
+
+    function continueSavedGame() {
+      if (!state.studentName || !state.studentClass) return;
+      if (state.sessionSubmitted) {
+        state.stage = GAGNE_STAGES.length - 1;
+      } else {
+        state.stage = Math.min(state.maxUnlocked, GAGNE_STAGES.length - 1);
+      }
+      state.started = true;
+      save();
+      render();
+    }
+
+    function canAdvance() {
+      if (state.teacherOverride) return true;
+      const st = GAGNE_STAGES[state.stage];
+      if (st.game === 'spot') return state.spotPicked.length >= SPOT_MAX_PICKS;
+      if (st.game === 'match') return Boolean(state.inspected.match);
+      if (st.game === 'tf') return Object.keys(state.locked.tf).length === TF_ITEMS.length;
+      if (st.game === 'cards') return Boolean(state.inspected.cards);
+      if (st.game === 'hint') return Object.keys(state.locked.hint).length >= 1;
+      if (st.game === 'zones') return state.badges.length >= 1;
+      if (st.game === 'cause') return Object.keys(state.locked.cause).length === CAUSE_CARDS.length;
+      if (st.game === 'quiz') return Object.keys(state.locked.quiz).length === FINAL_QUIZ.length;
+      return true;
+    }
+
+    function nextStage() {
+      if (!canAdvance()) { Sound.wrong(); alert('Bu etkinliği tamamlamadan sonraki aşamaya geçemezsin.'); return; }
+      markStageComplete(state.stage);
+      clearLoops();
+      state.stage = Math.min(state.stage + 1, GAGNE_STAGES.length - 1);
+      save(); render();
+    }
+    function prevStage() {
+      if (state.sessionSubmitted && !state.teacherOverride) {
+        alert('Tek oturum değerlendirmesi tamamlandı; yalnızca karne ve geçiş belgesi görüntülenebilir.');
+        return;
+      }
+      clearLoops();
+      state.stage = Math.max(state.stage - 1, 0);
+      save(); render();
+    }
+    function fb(ok, msg) { document.getElementById('fb').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}">${msg}</div>`; }
+
+    function nav() {
+      const unlocked = canAdvance();
+      const isLast = state.stage === GAGNE_STAGES.length - 1;
+      const backDisabled = state.stage === 0 || (state.sessionSubmitted && !state.teacherOverride);
+      return `
+        <div class="row">
+          <button class="btn ghost" onclick="prevStage()" ${backDisabled ? 'disabled' : ''}>Geri</button>
+          ${isLast
+            ? ''
+            : `<button class="btn" ${unlocked ? '' : 'disabled'} onclick="nextStage()">${unlocked ? '🔒→ Sonraki Aşama' : '🔒 Önce Etkinliği Tamamla'}</button>`}
+        </div>
+      `;
+    }
+
+    function handleMapStageClick(idx) {
+      const allowed = state.teacherOverride || idx <= state.maxUnlocked;
+      if (!allowed) {
+        Sound.wrong();
+        alert(`Bu aşama kilitli. Önce ${state.maxUnlocked + 1}. aşamayı tamamla.`);
+        return;
+      }
+      clearLoops();
+      state.stage = idx;
+      save();
+      render();
+    }
+
+    function render() {
+      clearLoops();
+      const app = document.getElementById('app');
+
+      if (!state.started) {
+        applyTheme('intro');
+        const hasActiveUnfinished = Boolean(state.studentName && state.studentClass && !state.sessionSubmitted && state.maxUnlocked > 0);
+        app.innerHTML = `
+          ${hud()}
+          <div class="hero">
+            <div class="hero-title">${GAME_INFO.title}</div>
+            <div class="ribbon">${GAME_INFO.slogan}</div>
+            <div class="form-box">
+              <input class="inp" id="inpName" placeholder="Ad Soyad" value="">
+              <input class="inp" id="inpClass" placeholder="Sınıf (Örn: 5/A)" value="">
+            </div>
+            <div class="hero-note">Tek oturum değerlendirmesi: Her öğrenci bir kez oynar ve tek not kaydedilir.</div>
+            <div class="hero-actions">
+              <button class="start-btn" onclick="startGame()">▶ ${GAME_INFO.cta}</button>
+              ${hasActiveUnfinished
+                ? `<button class="continue-btn" onclick="continueSavedGame()">↩ Yarım Kalan Oturuma Dön (${Math.min(state.maxUnlocked + 1, 9)}/9)</button>`
+                : ''}
+            </div>
+          </div>
+          <div></div>
+        `;
+        return;
+      }
+
+      const st = GAGNE_STAGES[state.stage];
+      applyTheme(st.bg);
+      let body = '';
+
+      if (st.game === 'spot') {
+        const spotFull = state.spotPicked.length >= SPOT_MAX_PICKS;
+        const wrongHints = Object.values(state.spotHints);
+        body = `<h1>1. Ada Gözlemi</h1><p class="sub">En fazla 3 öğe seçebilirsin (${state.spotPicked.length}/${SPOT_MAX_PICKS}). Seçimler kilitlenir; yanlışta puan kesilir ve ipucu çıkar.</p>
+          <div class="grid">${SPOT_ITEMS.map((it, i) => {
+            const picked = state.spotPicked.includes(i);
+            const cls = picked ? (it.ok ? 'picked-ok locked' : 'picked-no locked') : (spotFull ? 'locked' : '');
+            return `<div class="card-item ${cls}" onclick="spotPick(${i})">${safeImg(it.img, 'thumb')}<b>${it.label}</b></div>`;
+          }).join('')}</div>
+          ${wrongHints.length ? `<div class="hint-box">${wrongHints[wrongHints.length - 1]}</div>` : ''}
+          <div id="fb"></div>` + nav();
+      } else if (st.game === 'match') {
+        body = `<h1>2. Rozet Haritası</h1><p class="sub">Kilitli aşamalar kapalıdır. Açık olan aşamayı incele ve sırayla ilerle.</p>
+          <div class="grid">${GAGNE_STAGES.map((s, i) => {
+            const done = Boolean(state.completedStages[i]);
+            const unlocked = state.teacherOverride || i <= state.maxUnlocked;
+            const isCurrent = i === state.stage;
+            const statusText = done ? '✓ Tamamlandı' : (unlocked ? '▶ Açık' : '🔒 Kilitli');
+            return `
+              <div class="card-item ${unlocked ? '' : 'locked'} ${isCurrent ? 'current-step' : ''} ${done ? 'picked-ok' : ''}" onclick="handleMapStageClick(${i})">
+                <div class="step-badge">${s.id}. Aşama · ${statusText}</div>
+                <div><b>${s.title}</b></div>
+              </div>
+            `;
+          }).join('')}</div>
+          <div class="row" style="justify-content:flex-start;">
+            <button class="btn" onclick="state.inspected.match=true;markStageComplete(state.stage);save();render();fb(true,'2. Aşama haritası onaylandı, 3. aşama açıldı.');">2. Haritayı Onayla</button>
+          </div>
+          <div id="fb"></div>` + nav();
+      } else if (st.game === 'tf') {
+        body = `<h1>3. Bilgi Tartısı</h1><p class="sub">Tek hak var; yanlışta kilitlenir, puan kesilir ve ipucu çıkar.</p>` +
+          TF_ITEMS.map((t, i) => {
+            const pick = state.locked.tf[i]; const done = pick !== undefined; const ok = done && pick === t.answer;
+            return `<div class="card-item locked ${done ? (ok ? 'picked-ok' : 'picked-no') : ''}" style="text-align:left;margin-bottom:10px;">
+              <b>${i + 1}. ${t.text}</b>
+              <div style="margin-top:8px;display:flex;gap:8px;">
+                <button class="btn ghost" ${done ? 'disabled' : ''} onclick="lockTF(${i},true)">Doğru</button>
+                <button class="btn ghost" ${done ? 'disabled' : ''} onclick="lockTF(${i},false)">Yanlış</button>
+              </div>
+              ${done && !ok ? `<div class="hint-box">${t.hint}</div>` : ''}
+            </div>`;
+          }).join('') + nav();
+      } else if (st.game === 'cards') {
+        body = `<h1>4. Bölge Rehberi</h1><p class="sub">Kartlara tıklayarak temayı aç ve rehberi tamamla.</p>
+          <div class="grid">${ZONES.map((z, idx) => `
+            <div class="card-item" onclick="applyTheme('${z.id}');state.inspected.cards=true;markStageComplete(state.stage);save();fb(true,'${idx + 1}. ${z.name}: ${z.desc}')">
+              <div class="step-badge">${idx + 1}. Kart</div>
+              ${safeImg(z.img, 'thumb')}<b>${z.name}</b><br><small>${z.desc}</small>
+            </div>
+          `).join('')}</div><div id="fb"></div>` + nav();
+      } else if (st.game === 'hint') {
+        const idx = state.hintIdx % HINT_SCENARIOS.length; const sc = HINT_SCENARIOS[idx];
+        const pick = state.locked.hint[idx]; const done = pick !== undefined;
+        body = `<h1>5. İpucu Avcısı</h1><p class="sub">${sc.clue}</p>
+          <div class="grid">${sc.options.map((o, oi) => {
+            const cls = done && pick === oi ? (o.ok ? 'picked-ok' : 'picked-no') : '';
+            return `<div class="card-item ${done ? 'locked' : ''} ${cls}" onclick="${done ? '' : `lockHint(${idx},${oi})`}">${safeImg(o.img, 'thumb')}<b>${o.label}</b><br><small>${o.sub}</small></div>`;
+          }).join('')}</div>
+          ${done && !sc.options[pick].ok ? `<div class="hint-box">${sc.hint}</div>` : ''}
+          <div class="row">
+            <button class="btn ghost" onclick="prevStage()">Geri</button>
+            <div style="display:flex;gap:8px;">
+              <button class="btn ghost" onclick="state.hintIdx++;save();render();">Yeni Senaryo</button>
+              <button class="btn" ${canAdvance() ? '' : 'disabled'} onclick="nextStage()">${canAdvance() ? '🔒→ Sonraki Aşama' : '🔒 Önce Etkinliği Tamamla'}</button>
+            </div>
+          </div>`;
+      } else if (st.game === 'zones') {
+        body = `<h1>6. Bölge Görevleri</h1><p class="sub">Rozetler sırayla açılır. Sonraki aşamaya geçmek için en az 1 rozet kazan.</p>
+          <div class="grid">${ZONES.map((z, idx) => {
+            const hasBadge = state.badges.includes(z.badge);
+            const unlocked = state.teacherOverride || idx === 0 || state.badges.includes(ZONES[idx - 1].badge) || hasBadge;
+            return `
+              <div class="card-item ${hasBadge ? 'picked-ok' : ''} ${unlocked ? '' : 'locked'}" onclick="${unlocked ? `openZone('${z.id}')` : `Sound.wrong();alert('Önce ${ZONES[idx - 1].name} rozetini kazan.');`}">
+                <div class="step-badge">${idx + 1}. Bölge · ${hasBadge ? '✓ Kazanıldı' : (unlocked ? '▶ Açık' : '🔒 Kilitli')}</div>
+                <div class="badge-row">${safeImg(z.img, 'badge-img')}<div><b>${z.name}</b><br><small>${hasBadge ? (BADGE_META[z.badge]?.symbol || '🏅') + ' ' + z.badge : z.desc}</small></div></div>
+              </div>
+            `;
+          }).join('')}</div><div id="zoneBox"></div>` + nav();
+      } else if (st.game === 'cause') {
+        body = `<h1>7. Sebep - Sonuç</h1><p class="sub">Tek hak var; yanlışta kilitlenir ve ipucu açılır.</p>` +
+          CAUSE_CARDS.map((c, i) => {
+            const pick = state.locked.cause[i]; const done = pick !== undefined; const ok = done && pick === c.correct;
+            return `<div class="card-item locked ${done ? (ok ? 'picked-ok' : 'picked-no') : ''}" style="text-align:left;margin-bottom:10px;">
+              <div class="badge-row">${safeImg(c.img, 'badge-img')}<div><b>${i + 1}. ${c.left}</b>
+                <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">${c.choices.map((ch, ci) => `<button class="btn ghost" ${done ? 'disabled' : ''} onclick="lockCause(${i},${ci})">${ch}</button>`).join('')}</div>
+              </div></div>
+              ${done && !ok ? `<div class="hint-box">${c.hint}</div>` : ''}
+            </div>`;
+          }).join('') + nav();
+      } else if (st.game === 'quiz') {
+        body = `<h1>8. Ada Değerlendirmesi</h1><p class="sub">Her soruda tek seçim hakkı vardır.</p>` +
+          FINAL_QUIZ.map((q, qi) => {
+            const pick = state.locked.quiz[qi]; const done = pick !== undefined; const ok = done && pick === q.ans;
+            return `<div class="card-item locked ${done ? (ok ? 'picked-ok' : 'picked-no') : ''}" style="text-align:left;margin-bottom:10px;">
+              <b>${qi + 1}. ${q.q}</b>
+              <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">${q.opts.map((o, oi) => `<button class="btn ghost" ${done ? 'disabled' : ''} onclick="lockQuiz(${qi},${oi})">${o}</button>`).join('')}</div>
+              ${done && !ok ? `<div class="hint-box">${q.hint}</div>` : ''}
+            </div>`;
+          }).join('') + nav();
+      } else {
+        const gaps = getDetailedGaps();
+        const gapText = gaps.map(g => g.title).join(' / ') || 'Yok';
+        const badgeText = state.badges.map(b => `${BADGE_META[b]?.symbol || '🏅'} ${b}`).join(', ') || 'Yok';
+        const summary = `Ad Soyad: ${state.studentName} | Sınıf: ${state.studentClass} | Puan: ${state.score} | Doğru: ${state.correctCount} | Yanlış: ${state.wrongCount} | Süre: ${fmtTime(state.elapsedSec)} | Rozetler: ${badgeText} | Eksikler: ${gapText} | Plan: ${state.plan.join(', ') || 'Yok'}`;
+        const existingReceipt = state.submittedStudents?.[studentKey(state.studentName, state.studentClass)];
+        body = `<h1>9. Değerlendirme Tamamlandı & Google Form</h1><p class="sub">${state.sessionSubmitted ? 'Bu öğrencinin tek oturum notu kaydedildi ve kilitlendi.' : 'Planını seç ve Google Form\'a gönder; tek oturum kaydı ve geçiş belgesi oluşturulur.'}</p>
+          <div class="report-card">
+            <b>${state.studentName}</b> · <span>${state.studentClass}</span>
+            ${existingReceipt ? `<div class="fb ok" style="margin-top:8px;">Tek Oturum Kilitli · Geçiş Belgesi: <b>${existingReceipt.code}</b></div>` : ''}
+            <div class="kpi-grid">
+              <div class="kpi"><strong>⭐ ${state.score}</strong><small>Puan</small></div>
+              <div class="kpi"><strong>${state.correctCount}</strong><small>Doğru</small></div>
+              <div class="kpi"><strong>${state.wrongCount}</strong><small>Yanlış</small></div>
+              <div class="kpi"><strong>${state.badges.length}/5</strong><small>Rozet</small></div>
+              <div class="kpi"><strong>${fmtTime(state.elapsedSec)}</strong><small>Süre</small></div>
+            </div>
+            <div><b>Kazanılan Rozetler:</b>
+              <div class="badge-medals">${
+                state.badges.length
+                  ? state.badges.map(b => {
+                      const m = BADGE_META[b] || { symbol: '🏅', color: '#22c55e', topic: b, detail: '' };
+                      return `<div class="medal-card"><div class="medal-symbol" style="background:${m.color}">${m.symbol}</div><div><b>${b}</b><br><small>${m.topic}</small></div></div>`;
+                    }).join('')
+                  : `<div class="gap-card"><b>Henüz rozet kazanılmadı</b><span>Bölge görevlerini tamamlayarak rozet sembolleri kazanabilirsin.</span></div>`
+              }</div>
+            </div>
+            <div style="margin-top:14px;"><b>Eksik Konular:</b>
+              <div class="gap-list">${
+                gaps.length
+                  ? gaps.map(g => `<div class="gap-card"><b>${g.title}</b><span>${g.detail}</span></div>`).join('')
+                  : `<div class="medal-card"><div class="medal-symbol" style="background:#16a34a">✓</div><div><b>Eksik Konu Yok</b></div></div>`
+              }</div>
+            </div>
+          </div>
+          <div class="grid">${PLAN_CHOICES.map((p, idx) => {
+            const active = state.plan.includes(p);
+            const lockCls = state.sessionSubmitted && !state.teacherOverride ? 'locked' : '';
+            return `<div class="card-item ${active ? 'picked-ok' : ''} ${lockCls}" onclick="togglePlan('${p}')"><div class="step-badge">${idx + 1}. Plan</div><b>${p}</b></div>`;
+          }).join('')}</div>
+          <textarea id="summary" readonly>${summary}</textarea>
+          <div class="row">
+            <button class="btn ghost" onclick="prevStage()" ${state.sessionSubmitted && !state.teacherOverride ? 'disabled' : ''}>Geri</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn ghost" onclick="navigator.clipboard?.writeText(document.getElementById('summary').value);alert('Özet kopyalandı.')">Özeti Kopyala</button>
+              <button class="btn" ${state.sessionSubmitted && !state.teacherOverride ? 'disabled' : ''} onclick="submitGoogleForm()">${state.sessionSubmitted ? '✓ Form Gönderildi (Kilitli)' : "Google Form'a Gönder & Belge Al"}</button>
+            </div>
+          </div>`;
+      }
+
+      app.innerHTML = `${hud()}<div class="stage-wrap">${body}</div><div></div>`;
+    }
+
+    function spotPick(i) {
+      if (state.sessionSubmitted && !state.teacherOverride) return;
+      if (state.spotPicked.includes(i) || state.spotPicked.length >= SPOT_MAX_PICKS) return;
+      state.spotPicked.push(i);
+      const it = SPOT_ITEMS[i];
+      if (it.ok) { Sound.correct(); state.correctCount++; addScore(10); fb(true, `${it.label} (+10).`); }
+      else { Sound.wrong(); state.wrongCount++; state.spotHints[i] = it.hint; addScore(-5); fb(false, `${it.label} (-5) — ${it.hint}`); }
+      if (state.spotPicked.length >= SPOT_MAX_PICKS) markStageComplete(state.stage);
+      save(); render();
+    }
+    function lockTF(i, val) {
+      if (state.sessionSubmitted && !state.teacherOverride) return;
+      if (state.locked.tf[i] !== undefined) return;
+      state.locked.tf[i] = val;
+      if (TF_ITEMS[i].answer === val) { Sound.correct(); state.correctCount++; addScore(10); }
+      else { Sound.wrong(); state.wrongCount++; addScore(-5); }
+      if (Object.keys(state.locked.tf).length === TF_ITEMS.length) markStageComplete(state.stage);
+      save(); render();
+    }
+    function lockHint(idx, oi) {
+      if (state.sessionSubmitted && !state.teacherOverride) return;
+      if (state.locked.hint[idx] !== undefined) return;
+      state.locked.hint[idx] = oi;
+      if (HINT_SCENARIOS[idx].options[oi].ok) { Sound.correct(); state.correctCount++; addScore(15); }
+      else { Sound.wrong(); state.wrongCount++; addScore(-5); }
+      markStageComplete(state.stage);
+      save(); render();
+    }
+    function lockCause(i, ci) {
+      if (state.sessionSubmitted && !state.teacherOverride) return;
+      if (state.locked.cause[i] !== undefined) return;
+      state.locked.cause[i] = ci;
+      if (CAUSE_CARDS[i].correct === ci) { Sound.correct(); state.correctCount++; addScore(10); }
+      else { Sound.wrong(); state.wrongCount++; addScore(-5); }
+      if (Object.keys(state.locked.cause).length === CAUSE_CARDS.length) markStageComplete(state.stage);
+      save(); render();
+    }
+    function lockQuiz(qi, oi) {
+      if (state.sessionSubmitted && !state.teacherOverride) return;
+      if (state.locked.quiz[qi] !== undefined) return;
+      state.locked.quiz[qi] = oi;
+      if (FINAL_QUIZ[qi].ans === oi) { Sound.correct(); state.correctCount++; addScore(15); }
+      else { Sound.wrong(); state.wrongCount++; addScore(-5); }
+      if (Object.keys(state.locked.quiz).length === FINAL_QUIZ.length) markStageComplete(state.stage);
+      save(); render();
+    }
+    function togglePlan(p) {
+      if (state.sessionSubmitted && !state.teacherOverride) return;
+      state.plan = state.plan.includes(p) ? state.plan.filter(x => x !== p) : [...state.plan, p];
+      markStageComplete(state.stage);
+      save(); render();
+    }
+    function awardBadge(badge) {
+      if (state.sessionSubmitted && !state.teacherOverride) return;
+      if (!state.badges.includes(badge)) state.badges.push(badge);
+      addScore(25);
+      if (state.badges.length >= 1) markStageComplete(state.stage);
+      save(); Sound.correct();
+    }
+
+    function openZone(id) {
+      if (state.sessionSubmitted && !state.teacherOverride) return;
+      clearLoops(); applyTheme(id);
+      const z = ZONES.find(x => x.id === id);
+      const box = document.getElementById('zoneBox');
+
+      if (z.type === 'basket') {
+        let caught = 0, basketX = 320;
+        box.innerHTML = `<h3 style="margin-top:12px;">${z.name}: Sepetle Yakala</h3>
+          <div class="bar"><div id="pbar"></div></div>
+          <div class="arena" id="arena"><div class="basket" id="basket"><img src="${BASKET_IMG}" onerror="this.remove();this.parentElement.textContent='SEPET';"></div></div>
+          <div id="zfb"></div>`;
+        const arena = document.getElementById('arena'), basket = document.getElementById('basket');
+        function moveBasket(clientX) {
+          const rect = arena.getBoundingClientRect();
+          basketX = Math.max(0, Math.min(rect.width - basket.offsetWidth, clientX - rect.left - basket.offsetWidth / 2));
+          basket.style.left = basketX + 'px';
+        }
+        arena.onmousemove = (e) => moveBasket(e.clientX);
+        arena.ontouchmove = (e) => { if (e.touches[0]) moveBasket(e.touches[0].clientX); };
+        const drops = [];
+        spawnTimer = setInterval(() => {
+          const item = CATCH_ITEMS[Math.floor(Math.random() * CATCH_ITEMS.length)];
+          const el = document.createElement('div'); el.className = 'drop-card';
+          el.innerHTML = `<img src="${item.img}"><span>${item.label}</span>`;
+          const x = Math.random() * Math.max(40, arena.clientWidth - 80);
+          el.style.left = x + 'px'; arena.appendChild(el);
+          drops.push({ el, x, y: -64, speed: 2.1 + Math.random() * 1.2, good: item.good, label: item.label });
+        }, 780);
+        function tick() {
+          for (let i = drops.length - 1; i >= 0; i--) {
+            const d = drops[i]; d.y += d.speed; d.el.style.top = d.y + 'px';
+            if (d.y + 56 >= arena.clientHeight - 64 && d.y <= arena.clientHeight - 10 && d.x + 58 >= basketX && d.x <= basketX + basket.offsetWidth) {
+              d.el.remove(); drops.splice(i, 1);
+              if (d.good) {
+                caught++; Sound.correct(); state.correctCount++; addScore(5);
+                document.getElementById('pbar').style.width = Math.min(caught * 16.6, 100) + '%';
+                if (caught >= 6) { clearLoops(); awardBadge(z.badge); document.getElementById('zfb').innerHTML = `<div class="fb ok">${z.badge} rozeti kazanıldı.</div>`; return; }
+              } else {
+                Sound.wrong(); state.wrongCount++; state.zoneErrors[id] = (state.zoneErrors[id] || 0) + 1; addScore(-5); save();
+                document.getElementById('zfb').innerHTML = `<div class="fb no">${d.label} (-5) — İpucu: Sepete sağlıklı öğeleri al.</div>`;
+              }
+            } else if (d.y > arena.clientHeight + 20) { d.el.remove(); drops.splice(i, 1); }
+          }
+          rafId = requestAnimationFrame(tick);
+        }
+        rafId = requestAnimationFrame(tick);
+      } else if (z.type === 'hygiene') {
+        let foam = 0, lastX = null, lastY = null;
+        box.innerHTML = `<h3 style="margin-top:12px;">${z.name}: Sabunla Elleri Ovala</h3>
+          <div class="bar"><div id="pbar"></div></div>
+          <div class="scrub-stage" id="scrub">
+            <div class="hand-bg" style="background-image:url('${HAND_IMG}')"></div>
+            <div class="foam-layer" id="foam"></div>
+            <div class="soap-bar" id="soap"><img src="${SOAP_IMG}" onerror="this.remove();this.parentElement.textContent='SABUN';"></div>
+          </div>
+          <div id="zfb"></div>`;
+        const stage = document.getElementById('scrub'), soap = document.getElementById('soap'), foamEl = document.getElementById('foam');
+        function scrubMove(clientX, clientY) {
+          if (foam >= 100) return;
+          const r = stage.getBoundingClientRect();
+          const x = Math.max(0, Math.min(r.width - soap.offsetWidth, clientX - r.left - soap.offsetWidth / 2));
+          const y = Math.max(0, Math.min(r.height - soap.offsetHeight, clientY - r.top - soap.offsetHeight / 2));
+          soap.style.left = x + 'px'; soap.style.top = y + 'px';
+          if (lastX !== null) {
+            const dist = Math.hypot(x - lastX, y - lastY);
+            if (dist > 8) {
+              foam = Math.min(100, foam + dist * 0.14);
+              document.getElementById('pbar').style.width = foam + '%';
+              foamEl.style.opacity = String(foam / 100);
+              if (foam >= 100) {
+                state.correctCount++; awardBadge(z.badge);
+                document.getElementById('zfb').innerHTML = `<div class="fb ok">${z.badge} rozeti kazanıldı.</div>`;
+              }
+            }
+          }
+          lastX = x; lastY = y;
+        }
+        stage.onmousemove = (e) => { if (e.buttons === 1 || e.movementX || e.movementY) scrubMove(e.clientX, e.clientY); };
+        stage.ontouchmove = (e) => { if (e.touches[0]) scrubMove(e.touches[0].clientX, e.touches[0].clientY); };
+      } else if (z.type === 'water') {
+        window._c = 0;
+        box.innerHTML = `<h3 style="margin-top:12px;">${z.name}</h3><div class="bar"><div id="pbar"></div></div>
+          <button class="btn" onclick="window._c++;document.getElementById('pbar').style.width=Math.min(window._c*16.7,100)+'%';if(window._c>=6){state.correctCount++;awardBadge('${z.badge}');this.disabled=true;this.insertAdjacentHTML('afterend','<div class=\\'fb ok\\'>${z.badge} kazanıldı.</div>');}">Bardak Ekle (6 Hedef)</button>`;
+      } else if (z.type === 'move') {
+        box.innerHTML = `<h3 style="margin-top:12px;">${z.name}</h3><div class="grid">
+          <div class="card-item" onclick="state.correctCount++;awardBadge('${z.badge}');this.insertAdjacentHTML('afterend','<div class=\\'fb ok\\'>${z.badge} kazanıldı.</div>')"><img class="thumb" src="assets/move.jpeg"><b>Bisiklet & Koşu</b></div>
+          <div class="card-item" onclick="Sound.wrong();state.wrongCount++;state.zoneErrors['${id}']=(state.zoneErrors['${id}']||0)+1;addScore(-5);save();this.insertAdjacentHTML('afterend','<div class=\\'fb no\\'>(-5) İpucu: Hareketli seçim yap.</div>')"><img class="thumb" src="assets/sleep.jpeg"><b>Sürekli Oturma</b></div>
+        </div>`;
+      } else {
+        window._s = 0;
+        box.innerHTML = `<h3 style="margin-top:12px;">${z.name}</h3><div class="grid">${
+          [...SLEEP_STEPS].sort(() => Math.random() - 0.5).map(s =>
+            `<div class="card-item" onclick="if('${s}'===SLEEP_STEPS[window._s]){window._s++;Sound.correct();this.classList.add('picked-ok');if(window._s===5){state.correctCount++;awardBadge('${z.badge}');document.getElementById('zoneBox').insertAdjacentHTML('beforeend','<div class=\\'fb ok\\'>${z.badge} kazanıldı.</div>');}}else{Sound.wrong();state.wrongCount++;state.zoneErrors['${id}']=(state.zoneErrors['${id}']||0)+1;addScore(-5);save();}"><b>${s}</b></div>`
+          ).join('')
+        }</div>`;
+      }
+    }
+
+    function createReceipt(status) {
+      const gaps = getDetailedGaps().map(g => g.title).join(', ') || 'Yok';
+      const receipt = {
+        code: buildReceiptCode(),
+        time: new Date().toLocaleString('tr-TR'),
+        name: state.studentName || 'İsimsiz',
+        cls: state.studentClass || '-',
+        score: state.score,
+        correct: state.correctCount,
+        wrong: state.wrongCount,
+        badges: `${state.badges.length}/5`,
+        duration: fmtTime(state.elapsedSec),
+        gaps,
+        status
+      };
+      state.formReceipts.unshift(receipt);
+      state.submittedStudents = state.submittedStudents || {};
+      state.submittedStudents[studentKey(state.studentName, state.studentClass)] = receipt;
+      state.sessionSubmitted = true;
+      save();
+      return receipt;
+    }
+
+    function submitGoogleForm() {
+      const key = studentKey(state.studentName, state.studentClass);
+      if (state.submittedStudents && state.submittedStudents[key] && !state.teacherOverride) {
+        alert(`Bu öğrenci için tek oturum kaydı zaten mevcut.\nBelge No: ${state.submittedStudents[key].code}`);
+        return;
+      }
+      const gaps = getDetailedGaps().map(g => `${g.title}: ${g.detail}`).join(' / ') || 'Yok';
+      const receipt = createReceipt(GOOGLE_FORM_CONFIG.enabled && GOOGLE_FORM_CONFIG.formActionUrl ? 'Form Gönderildi' : 'Belge Üretildi (Form Bağlı Değil)');
+
+      if (!GOOGLE_FORM_CONFIG.enabled || !GOOGLE_FORM_CONFIG.formActionUrl) {
+        alert(`Geçiş Belgesi oluşturuldu ve tek oturum kilitlendi: ${receipt.code}`);
+        render();
+        return;
+      }
+
+      const fd = new FormData();
+      const e = GOOGLE_FORM_CONFIG.entries;
+      if (e.studentName) fd.append(e.studentName, state.studentName);
+      if (e.studentClass) fd.append(e.studentClass, state.studentClass);
+      if (e.score) fd.append(e.score, String(state.score));
+      if (e.correctCount) fd.append(e.correctCount, String(state.correctCount));
+      if (e.wrongCount) fd.append(e.wrongCount, String(state.wrongCount));
+      if (e.badges) fd.append(e.badges, state.badges.join(', '));
+      if (e.gaps) fd.append(e.gaps, gaps);
+      if (e.plan) fd.append(e.plan, state.plan.join(', '));
+      if (e.receiptCode) fd.append(e.receiptCode, receipt.code);
+      if (e.summary) fd.append(e.summary, document.getElementById('summary')?.value || '');
+
+      fetch(GOOGLE_FORM_CONFIG.formActionUrl, { method: 'POST', mode: 'no-cors', body: fd })
+        .then(() => {
+          alert(`Google Form'a gönderildi ve tek oturum kilitlendi.\nGeçiş Belgesi: ${receipt.code}`);
+          render();
+        });
+    }
+
+    async function syncSheetFeed() {
+      const url = (GOOGLE_FORM_CONFIG.sheetFeedUrl || '').trim();
+      if (!url) { alert('Önce content.js içinde GOOGLE_FORM_CONFIG.sheetFeedUrl alanına yayınlanmış CSV veya Apps Script JSON URL ekle.'); return; }
+      try {
+        const res = await fetch(url);
+        const text = await res.text();
+        if (text.trim().startsWith('[')) {
+          state.sheetRows = JSON.parse(text);
+        } else {
+          const lines = text.trim().split(/\r?\n/).filter(Boolean);
+          const headers = (lines.shift() || '').split(',').map(h => h.replace(/^"|"$/g, '').trim());
+          state.sheetRows = lines.map(line => {
+            const cols = line.split(',').map(c => c.replace(/^"|"$/g, '').trim());
+            const obj = {};
+            headers.forEach((h, idx) => { obj[h || `Sütun ${idx + 1}`] = cols[idx] || ''; });
+            return obj;
+          });
+        }
+        save();
+        openTeacherModal();
+      } catch (err) {
+        alert('E-Tablo verisi okunamadı. Bağlantının herkese açık yayınlandığından emin ol.');
+      }
+    }
+
+    function jumpToTeacherModule(idx) {
+      clearLoops();
+      state.started = true;
+      state.stage = idx;
+      state.teacherOverride = true;
+      save();
+      closeModal();
+      render();
+    }
+
+    function unlockStudentSession() {
+      if (!state.studentName || !state.studentClass) return;
+      if (!confirm(`${state.studentName} (${state.studentClass}) için tek oturum kilidi kaldırılıp yeni deneme açılsın mı?`)) return;
+      delete state.submittedStudents[studentKey(state.studentName, state.studentClass)];
+      state.sessionSubmitted = false;
+      state.stage = 0; state.maxUnlocked = 0; state.score = 0;
+      state.correctCount = 0; state.wrongCount = 0; state.elapsedSec = 0;
+      state.badges = []; state.plan = []; state.hintIdx = 0;
+      state.spotPicked = []; state.spotHints = {};
+      state.inspected = { match: false, cards: false };
+      state.locked = { tf: {}, cause: {}, quiz: {}, hint: {} };
+      state.completedStages = {}; state.zoneErrors = {};
+      save();
+      openTeacherModal();
+      render();
+    }
+
+    function unlockTeacherModal(errMsg = '') {
+      const root = document.getElementById('modalRoot');
+      root.innerHTML = `
+        <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+          <div class="modal" style="max-width:460px;">
+            <div class="tp-head">
+              <div class="tp-brand">
+                <div class="tp-icon">🔐</div>
+                <div>
+                  <h2 style="font-size:1.15rem;line-height:1.1;">Öğretmen Girişi</h2>
+                  <div class="tp-sub">Öğrenci form dökümüne erişmek için şifre gir</div>
+                </div>
+              </div>
+              <button class="btn ghost" onclick="closeModal()">Kapat</button>
+            </div>
+            <div class="tp-auth">
+              <div style="font-weight:700;color:#e2e8f0;">Öğretmen Paneli Şifresi</div>
+              <div class="tp-auth-row">
+                <input class="inp" id="tpPassInput" type="password" placeholder="Şifre" onkeydown="if(event.key==='Enter')submitTeacherPass()">
+                <button class="btn" onclick="submitTeacherPass()">Giriş Yap</button>
+              </div>
+              ${errMsg ? `<div class="tp-err">${errMsg}</div>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+      setTimeout(() => document.getElementById('tpPassInput')?.focus(), 20);
+    }
+
+    function submitTeacherPass() {
+      const code = (document.getElementById('tpPassInput')?.value || '').trim();
+      if (code !== TEACHER_PASSCODE) {
+        Sound.wrong();
+        unlockTeacherModal('Şifre hatalı. Tekrar dene.');
+        return;
+      }
+      teacherUnlocked = true;
+      openTeacherModal();
+    }
+
+    function renderReceiptsTab() {
+      const latest = state.formReceipts[0];
+      const latestText = latest
+        ? `GEÇİŞ BELGESİ: ${latest.code} | Tarih: ${latest.time}\nÖğrenci: ${latest.name} (${latest.cls}) | Puan: ${latest.score} | D/Y: ${latest.correct}/${latest.wrong} | Rozet: ${latest.badges} | Süre: ${latest.duration}\nDurum: ${latest.status}`
+        : 'Henüz Google Form geçiş belgesi üretilmedi.';
+
+      const rowsHtml = state.formReceipts.length
+        ? state.formReceipts.map(r => `
+            <tr>
+              <td><b>${r.code}</b></td>
+              <td>${r.time}</td>
+              <td>${r.name}</td>
+              <td>${r.cls}</td>
+              <td>⭐ ${r.score}</td>
+              <td>${r.correct}/${r.wrong}</td>
+              <td>${r.badges}</td>
+              <td>${r.gaps}</td>
+              <td><span class="doc-pill ${r.status.includes('Bağlı Değil') ? 'pending' : ''}">${r.status}</span></td>
+            </tr>
+          `).join('')
+        : `<tr><td colspan="9" style="text-align:center;color:#94a3b8;">Henüz form dökümü yok. Öğrenci 9. aşamada gönderdiğinde burada listelenir.</td></tr>`;
+
+      const sheetHtml = state.sheetRows.length
+        ? `
+          <div class="tp-section-title">Bağlı Google E-Tablolar Canlı Not Dökümü (${state.sheetRows.length} Kayıt)</div>
+          <div class="tp-table-wrap">
+            <table>
+              <tr>${Object.keys(state.sheetRows[0]).map(h => `<th>${h}</th>`).join('')}</tr>
+              ${state.sheetRows.map(row => `<tr>${Object.keys(state.sheetRows[0]).map(h => `<td>${row[h] || ''}</td>`).join('')}</tr>`).join('')}
+            </table>
+          </div>
+        `
+        : '';
+
+      return `
+        <div class="tp-toolbar">
+          <button class="btn" onclick="submitGoogleForm()">Google Form'a Gönder & Belge Al</button>
+          <button class="btn ghost" onclick="syncSheetFeed()">E-Tablo Notlarını Çek</button>
+          <button class="btn ghost" onclick="unlockStudentSession()">Tek Oturum Kilidini Kaldır</button>
+          <button class="btn ghost" onclick="navigator.clipboard?.writeText(document.getElementById('receiptBox')?.textContent || '');alert('Geçiş belgesi kopyalandı.')">Belgeyi Kopyala</button>
+        </div>
+        <div class="receipt-box" id="receiptBox">${latestText}</div>
+        <div class="tp-section-title">Öğrenci Form Dökümü & Geçiş Belgeleri</div>
+        <div class="tp-table-wrap">
+          <table>
+            <tr>
+              <th>Belge No</th><th>Tarih</th><th>Öğrenci</th><th>Sınıf</th><th>Puan</th><th>D/Y</th><th>Rozet</th><th>Eksikler</th><th>Form Durumu</th>
+            </tr>
+            ${rowsHtml}
+          </table>
+        </div>
+        ${sheetHtml}
+      `;
+    }
+
+    function openTeacherModal() {
+      if (!teacherUnlocked) { unlockTeacherModal(); return; }
+      const root = document.getElementById('modalRoot');
+      root.innerHTML = `
+        <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+          <div class="modal">
+            <div class="tp-head">
+              <div class="tp-brand">
+                <div class="tp-icon">🎓</div>
+                <div>
+                  <h2 style="font-size:1.2rem;line-height:1.1;">Öğretmen Paneli</h2>
+                  <div class="tp-sub">Tek oturum dökümü, geçiş belgeleri ve Rosetta Stone bölüm seçici</div>
+                </div>
+              </div>
+              <button class="btn ghost" onclick="closeModal()">Kapat</button>
+            </div>
+
+            <div class="tp-tabs">
+              <button class="tp-tab ${teacherTab === 'students' ? 'active' : ''}" onclick="teacherTab='students';openTeacherModal();">Öğrenci Form Dökümü (${state.formReceipts.length})</button>
+              <button class="tp-tab ${teacherTab === 'modules' ? 'active' : ''}" onclick="teacherTab='modules';openTeacherModal();">Bölümler (Rosetta Stone)</button>
+            </div>
+
+            ${teacherTab === 'students' ? renderReceiptsTab() : `
+              <div class="tp-section-title">Bölümler (Tek Tıkla Başlat)</div>
+              <div class="tp-modules">
+                ${GAGNE_STAGES.map((s, i) => {
+                  const done = Boolean(state.completedStages[i]);
+                  const cur = state.started && state.stage === i;
+                  const badge = cur ? '▶ Şu an' : (done ? '✓ Bitti' : 'Aç');
+                  return `
+                    <button class="tp-module-card ${cur ? 'is-current' : ''} ${done ? 'is-done' : ''}"
+                      onclick="jumpToTeacherModule(${i})">
+                      <div class="tp-module-top">
+                        <span>BÖLÜM ${s.id}</span>
+                        <span>${badge}</span>
+                      </div>
+                      <div class="tp-module-title">${s.title}</div>
+                      <div class="tp-module-meta">${STAGE_LABELS[s.game] || s.game}</div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+              <div class="tp-toolbar">
+                <button class="btn" onclick="state.teacherOverride=!state.teacherOverride;save();openTeacherModal();">
+                  ${state.teacherOverride ? 'Öğrenci Kilidine Dön' : 'Serbest Geçişi Aç'}
+                </button>
+                <button class="btn ghost" onclick="unlockStudentSession()">Tek Oturum Kilidini Kaldır</button>
+                <button class="btn ghost" onclick="resetStudentProgress()">Tüm Kayıtları Sıfırla</button>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function resetStudentProgress() {
+      if (!confirm('Tüm öğrenci oturumları, notlar ve geçiş belgeleri sıfırlansın mı?')) return;
+      localStorage.removeItem('mk_state_v16');
+      location.reload();
+    }
+
+    function closeModal() { document.getElementById('modalRoot').innerHTML = ''; }
+
+    startClock();
+    render();
+  </script>
+</body>
+</html>
